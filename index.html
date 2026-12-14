@@ -1,1 +1,1602 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  Compass,
+  Waves,
+  Sparkles,
+  ShieldCheck,
+  BookOpen,
+  Info,
+  ArrowDown,
+  ChevronRight,
+  Search,
+  X,
+  AlertTriangle,
+  Globe,
+  Layers,
+  Thermometer,
+  Gauge,
+  Sun,
+  ExternalLink,
+  CheckCircle2,
+  SlidersHorizontal,
+  Eye,
+  Anchor,
+  Activity,
+  Award,
+  FileText
+} from 'lucide-react';
 
+// ============================================================================
+// CURATED HD MARINE PHOTOGRAPHY & SVG FALLBACKS
+// Reliable high-definition Unsplash photography IDs with automatic graceful fallback
+// ============================================================================
+const MARINE_IMAGES = {
+  heroReef: 'https://images.unsplash.com/photo-1546026423-cc4642628d2b?auto=format&fit=crop&w=2000&q=85',
+  sunlightZone: 'https://images.unsplash.com/photo-1582967788606-a171c1080cb0?auto=format&fit=crop&w=1600&q=85',
+  twilightZone: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=1600&q=85',
+  midnightZone: 'https://images.unsplash.com/photo-1551244072-5d12893278ab?auto=format&fit=crop&w=1600&q=85',
+  abyssalZone: 'https://images.unsplash.com/photo-1468581264429-2548ef9eb732?auto=format&fit=crop&w=1600&q=85',
+  hadalZone: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=85',
+  mantaRay: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1200&q=85',
+  deepCrustacean: 'https://images.unsplash.com/photo-1559827260-dc66d52bef19?auto=format&fit=crop&w=1200&q=85',
+  ghostShark: 'https://images.unsplash.com/photo-1560275619-4662e36fa65c?auto=format&fit=crop&w=1200&q=85',
+  deepSquid: 'https://images.unsplash.com/photo-1545671913-b89ac1b4ac10?auto=format&fit=crop&w=1200&q=85',
+  noduleCoral: 'https://images.unsplash.com/photo-1583212292454-1fe6229603b7?auto=format&fit=crop&w=1200&q=85',
+  acroporaCoral: 'https://images.unsplash.com/photo-1546026423-cc4642628d2b?auto=format&fit=crop&w=1200&q=85',
+  blueWhale: 'https://images.unsplash.com/photo-1568430462989-44163eb1752f?auto=format&fit=crop&w=1200&q=85',
+  giantKelp: 'https://images.unsplash.com/photo-1516683037151-9a17603a8dc7?auto=format&fit=crop&w=1200&q=85',
+  seaTurtle: 'https://images.unsplash.com/photo-1591025207163-942350e47db2?auto=format&fit=crop&w=1200&q=85'
+};
+
+// Graceful HD Image component that never shows a broken icon
+const MarineImage = ({ src, alt, className = '', overlayGradient = '' }) => {
+  const [failed, setFailed] = useState(false);
+
+  return (
+    <div className={`relative overflow-hidden bg-slate-950 ${className}`}>
+      {!failed ? (
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          onError={() => setFailed(true)}
+          className="w-full h-full object-cover transition-transform duration-700"
+        />
+      ) : (
+        <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-cyan-950 via-slate-900 to-slate-950 p-6 text-center">
+          <Waves className="w-10 h-10 text-cyan-400/60 mb-2" />
+          <span className="text-xs uppercase tracking-widest text-cyan-300/70 font-medium">
+            {alt}
+          </span>
+        </div>
+      )}
+      {overlayGradient && <div className={`absolute inset-0 ${overlayGradient}`} />}
+    </div>
+  );
+};
+
+// ============================================================================
+// SCIENTIFIC DATA CONSTANTS (VERIFIED 2025-2026 SOURCES)
+// ============================================================================
+
+const VITAL_SIGNS = [
+  {
+    id: 'species',
+    value: '250,000+',
+    label: 'Described Marine Species',
+    date: 'Milestone: May 13, 2026',
+    source: 'World Register of Marine Species (WoRMS)',
+    detail: 'Over 2,000 new marine species are formally described each year; scientists estimate 1 to 2 million eukaryotic marine species remain undiscovered.',
+    accent: 'text-cyan-300',
+    border: 'border-cyan-500/30'
+  },
+  {
+    id: 'seafloor',
+    value: '28.7%',
+    label: 'Global Seafloor Mapped',
+    date: 'GEBCO_2026 Grid (Apr 2026)',
+    source: 'Nippon Foundation–GEBCO Seabed 2030',
+    detail: 'Nearly 5 million km² of new high-resolution bathymetric data was added between 2025 and April 2026, up from just 6% mapped in 2017.',
+    accent: 'text-teal-300',
+    border: 'border-teal-500/30'
+  },
+  {
+    id: 'mpas',
+    value: '10.01%',
+    label: 'Global Ocean in MPAs',
+    date: 'Milestone: April 2026',
+    source: 'IUCN & UNEP-WCMC Protected Planet / MPAtlas',
+    detail: 'Surpassed double digits following major designations like French Polynesia’s Tainui Atea MPA, though MPAtlas assesses only ~3.3% as fully/highly protected.',
+    accent: 'text-emerald-300',
+    border: 'border-emerald-500/30'
+  },
+  {
+    id: 'bbnj',
+    value: 'In Force',
+    label: 'UN High Seas Treaty (BBNJ)',
+    date: 'Effective: Jan 17, 2026',
+    source: 'United Nations BBNJ Agreement',
+    detail: 'Legally binding international framework governing Marine Protected Areas and Environmental Impact Assessments across the 65% of ocean beyond national borders.',
+    accent: 'text-sky-300',
+    border: 'border-sky-500/30'
+  }
+];
+
+const DEPTH_ZONES = [
+  {
+    id: 'epipelagic',
+    name: 'Epipelagic Zone',
+    subtitle: 'The Sunlight Zone',
+    range: '0 – 200 m',
+    minDepth: 0,
+    maxDepth: 200,
+    temp: '12°C to 30°C',
+    pressure: '1 – 21 atm',
+    light: '100% – 1% Solar Irradiance',
+    bgGradient: 'from-cyan-900/50 via-sky-950/80 to-slate-950',
+    accentColor: '#22d3ee',
+    image: MARINE_IMAGES.sunlightZone,
+    imageCaption: 'Solar-lit coral reef canopy & photosynthetic surface waters',
+    summary:
+      'The thin, sun-drenched surface layer where photosynthesis powers nearly the entire marine biosphere. Phytoplankton—including cyanobacteria like Prochlorococcus and diatoms—generate roughly 50% of Earth’s atmospheric oxygen.',
+    keyFacts: [
+      'Coral reefs occupy less than 1% of the ocean floor yet support ~25% of all known marine species.',
+      'Coastal kelp forests, mangroves, and seagrass meadows sequester carbon up to 10× faster per hectare than terrestrial forests.',
+      'Bears the brunt of marine heatwaves; the 2023–2025 Fourth Global Coral Bleaching Event exposed 84% of global reefs to bleaching-level heat stress (NOAA, 2026).'
+    ],
+    signatureLife: ['Staghorn Corals (Acropora)', 'Atlantic Manta Ray (Mobula yarae)', 'Giant Kelp (Macrocystis)', 'Prochlorococcus Cyanobacteria'],
+    citation: 'NOAA Coral Reef Watch (2026); GCRMN Status of Coral Reefs (2026)'
+  },
+  {
+    id: 'mesopelagic',
+    name: 'Mesopelagic Zone',
+    subtitle: 'The Twilight Zone',
+    range: '200 – 1,000 m',
+    minDepth: 201,
+    maxDepth: 1000,
+    temp: '4°C to 12°C',
+    pressure: '21 – 101 atm',
+    light: '<1% Dim Monochromatic Blue',
+    bgGradient: 'from-blue-950/70 via-indigo-950/80 to-slate-950',
+    accentColor: '#38bdf8',
+    image: MARINE_IMAGES.twilightZone,
+    imageCaption: 'Bioluminescent cnidarians & vertically migrating mesopelagic fauna',
+    summary:
+      'Too dark for photosynthesis yet faintly lit by blue photons, the Twilight Zone hosts Earth’s greatest animal migration by biomass every single night: Diel Vertical Migration (DVM).',
+    keyFacts: [
+      'Over 75% of mesopelagic organisms produce bioluminescence for counter-illumination camouflage, prey attraction, or intraspecific signaling.',
+      'Bristlemouths (Cyclothone) and lanternfish (Myctophidae) form dense acoustic scattering layers totaling billions of metric tons of fish biomass.',
+      'Acts as the ocean’s critical "Biological Carbon Pump," transporting surface carbon into deep-ocean sequestration via marine snow and migrating organisms.'
+    ],
+    signatureLife: ['Lanternfish (Myctophidae)', 'Coral Sea Ghost Shark (Chimaera sp.)', 'Crown Jellyfish (Atolla)', 'Vampire Squid (Vampyroteuthis)'],
+    citation: 'Woods Hole Oceanographic Institution (WHOI); Ocean Census / CSIRO (2026)'
+  },
+  {
+    id: 'bathypelagic',
+    name: 'Bathypelagic Zone',
+    subtitle: 'The Midnight Zone',
+    range: '1,000 – 4,000 m',
+    minDepth: 1001,
+    maxDepth: 4000,
+    temp: '2°C to 4°C',
+    pressure: '101 – 401 atm',
+    light: '0% Sunlight (Bioluminescence Only)',
+    bgGradient: 'from-slate-900/80 via-slate-950 to-black',
+    accentColor: '#818cf8',
+    image: MARINE_IMAGES.midnightZone,
+    imageCaption: 'Aphotic deep-water column & cephalopod hunting grounds',
+    summary:
+      'Eternal solar darkness under crushing hydrostatic pressure. Organisms survive through ultra-slow metabolisms, distensible jaws, gelatinous tissues lacking swim bladders, or chemosynthetic vent ecosystems along mid-ocean ridges.',
+    keyFacts: [
+      'Sperm whales (Physeter macrocephalus) dive past 2,000 meters into this zone to hunt giant and newly classified deep-sea squids.',
+      'Hydrothermal vents along tectonic spreading centers sustain dense communities via sulfur-oxidizing chemosynthetic bacteria independent of sunlight.',
+      'Cold-water coral gardens and sponge grounds grow millimetres per year, creating centuries-old biogenic habitats on seamounts.'
+    ],
+    signatureLife: ["Poseidon's Squid (Mobydickia poseidonii)", 'Supergiant Isopod (Bathynomus vaderi)', 'Black Seadevil Anglerfish', 'Riftia Giant Tube Worms'],
+    citation: 'WoRMS Top Ten Marine Species (2025/2026); Monterey Bay Aquarium Research Institute'
+  },
+  {
+    id: 'abyssopelagic',
+    name: 'Abyssopelagic Zone',
+    subtitle: 'The Abyssal Plains',
+    range: '4,000 – 6,000 m',
+    minDepth: 4001,
+    maxDepth: 6000,
+    temp: '1°C to 2.5°C',
+    pressure: '401 – 601 atm',
+    light: 'Absolute Darkness',
+    bgGradient: 'from-zinc-950 via-slate-950 to-black',
+    accentColor: '#2dd4bf',
+    image: MARINE_IMAGES.abyssalZone,
+    imageCaption: 'Abyssal plain seabed & polymetallic nodule provinces',
+    summary:
+      'Covering over 50% of Earth’s entire surface area, the abyssal plains were once dismissed as barren mud deserts—until modern ROVs and eDNA revealed extraordinary endemic biodiversity tied to ancient mineral nodules.',
+    keyFacts: [
+      'Landmark Nov 2026 GEOMAR study discovered 245 individual organisms (nematodes, copepods, tardigrades) living inside crevices of a single polymetallic nodule in the Clarion-Clipperton Zone.',
+      'Polymetallic nodules grow just a few millimetres per million years; removing them via deep-sea mining permanently erases hard-substrate habitat.',
+      'In situ abyssal chamber experiments confirm "dark oxygen" electrochemical investigations and fragile sediment carbon storage.'
+    ],
+    signatureLife: ['Nodule Crown Coral (Deltocyathus zoemetallicus)', 'Gummy Squirrel Sea Cucumber', 'Abyssal Meiofauna Communities', 'Dumbo Octopus (Grimpoteuthis)'],
+    citation: 'GEOMAR Helmholtz Centre for Ocean Research Kiel (Nov 2026); Ocean Census (2026)'
+  },
+  {
+    id: 'hadalpelagic',
+    name: 'Hadalpelagic Zone',
+    subtitle: 'The Subduction Trenches',
+    range: '6,000 – 11,000 m',
+    minDepth: 6001,
+    maxDepth: 11000,
+    temp: '1°C to 4°C (Adiabatic)',
+    pressure: '601 – 1,100+ atm',
+    light: 'Absolute Darkness',
+    bgGradient: 'from-black via-slate-950 to-cyan-950/30',
+    accentColor: '#f472b6',
+    image: MARINE_IMAGES.hadalZone,
+    imageCaption: 'Trench floor topography down to Challenger Deep (~10,935 m)',
+    summary:
+      'Confined to 46 narrow V-shaped tectonic subduction trenches—culminating at Challenger Deep (~10,935 m) in the Mariana Trench. Here pressure exceeds 8 tons per square inch, destabilizing ordinary cellular proteins.',
+    keyFacts: [
+      'Hadal snailfish (Pseudoliparis) survive down to ~8,336 m (the physiological bony-fish osmolyte limit) using high concentrations of TMAO piezolytes to prevent protein collapse.',
+      'Trench funnels act as organic matter traps, supporting thriving populations of giant amphipods (Hirondellea gigas) and xenophyophore single-celled protists.',
+      'Below ~8,400 m, vertebrates vanish completely, leaving amphipods, holothurians, polychaete worms, and barophilic microbes to rule the deepest frontier.'
+    ],
+    signatureLife: ['Mariana Snailfish (Pseudoliparis swirei)', 'Hadal Giant Amphipod (Hirondellea gigas)', 'Giant Xenophyophores', 'Piezophilic Archaea'],
+    citation: 'Minderoo-UWA Deep-Sea Research Centre; GEBCO_2026 Bathymetric Compilation'
+  }
+];
+
+const SPECIES_COMPENDIUM = [
+  {
+    id: 'mobula-yarae',
+    commonName: 'Atlantic Manta Ray',
+    scientificName: 'Mobula yarae',
+    category: '2025–2026 Discovery',
+    badge: 'WoRMS Landmark Species',
+    depth: '0 – 300 m (Epipelagic–Mesopelagic)',
+    region: 'Western & Eastern Atlantic Ocean',
+    status: 'Vulnerable / Newly Split Taxon',
+    image: MARINE_IMAGES.mantaRay,
+    summary:
+      'Formally confirmed as the world’s third distinct manta ray species alongside the Giant Oceanic and Reef Manta. Named after Yara, an indigenous Brazilian mythological water spirit.',
+    anatomyAndEcology:
+      'Distinguished from Mobula birostris by characteristic V-shaped white supra-branchial shoulder patches, distinct ventral spot patterns, and calcified caudal spine remnants. Filter-feeds on dense zooplankton aggregations along continental shelves.',
+    citation: 'World Register of Marine Species (WoRMS) Top Ten Marine Species Report (2025/2026).'
+  },
+  {
+    id: 'bathynomus-vaderi',
+    commonName: 'Darth Vader Supergiant Isopod',
+    scientificName: 'Bathynomus vaderi',
+    category: '2025–2026 Discovery',
+    badge: 'New Deep-Sea Species',
+    depth: '800 – 1,200 m (Bathypelagic)',
+    region: 'Spratly Islands & Deep Waters off Quy Nhơn, Vietnam',
+    status: 'Data Deficient (Bycatch Pressure)',
+    image: MARINE_IMAGES.deepCrustacean,
+    summary:
+      'A colossal deep-sea crustacean exceeding 32.5 cm in length and weighing over 1 kilogram, named for its helmet-like cephalon resembling Darth Vader.',
+    anatomyAndEcology:
+      'Described in early 2025 in ZooKeys and spotlighted by WoRMS in 2026, its discovery in commercial deep-water trawl catches underscored how gigantic benthopelagic scavengers remain scientifically undocumented even in active fishery zones.',
+    citation: 'Ng, Sidabalok & Nguyen (2025), ZooKeys; WoRMS Top Ten Marine Species (2025/2026).'
+  },
+  {
+    id: 'coral-sea-chimaera',
+    commonName: "Coral Sea 'Ghost Shark'",
+    scientificName: 'Chimaera sp. (CSIRO/Ocean Census)',
+    category: '2025–2026 Discovery',
+    badge: 'Ocean Census 2026',
+    depth: '802 – 838 m (Mesopelagic Slope)',
+    region: 'Coral Sea Marine Park, Australia',
+    status: 'Newly Discovered Holocephalan',
+    image: MARINE_IMAGES.ghostShark,
+    summary:
+      'Uncovered during Ocean Census & CSIRO RV Investigator expeditions at over 800 meters depth—representing an ancient cartilaginous lineage that diverged from true sharks ~400 million years ago.',
+    anatomyAndEcology:
+      'Possesses a skeleton of flexible cartilage, venomous dorsal fin spine, tooth plates adapted for crushing benthic invertebrates, and prominent sensory lateral-line canals across its snout to detect electromagnetic fields in near-total darkness.',
+    citation: 'The Nippon Foundation–Nekton Ocean Census & CSIRO Biodiversity Report (May 2026).'
+  },
+  {
+    id: 'mobydickia-poseidonii',
+    commonName: "Poseidon's Deep-Sea Squid",
+    scientificName: 'Mobydickia poseidonii',
+    category: '2025–2026 Discovery',
+    badge: 'New Cephalopod Family',
+    depth: '1,000 – 2,500 m (Bathypelagic)',
+    region: 'Bathypelagic Open Ocean Seamounts',
+    status: 'Newly Classified Lineage',
+    image: MARINE_IMAGES.deepSquid,
+    summary:
+      'Representing an entire newly recognized deep-sea cephalopod lineage highlighted in the 2025/2026 WoRMS taxonomy milestone review.',
+    anatomyAndEcology:
+      'Demonstrates specialized buoyancy regulation and photophore arrangements adapted for mid-water pelagic stealth where sperm whales and deep-diving odontocetes forage.',
+    citation: 'World Register of Marine Species (WoRMS) 250,000+ Milestone Release (May 2026).'
+  },
+  {
+    id: 'deltocyathus-zoemetallicus',
+    commonName: 'Polymetallic Nodule Crown Coral',
+    scientificName: 'Deltocyathus zoemetallicus',
+    category: 'Abyssal Endemic',
+    badge: 'Mining-Zone Indicator',
+    depth: '4,100 – 5,000 m (Abyssopelagic)',
+    region: 'Clarion-Clipperton Zone (CCZ), Central Pacific',
+    status: 'At Risk from Seabed Mining',
+    image: MARINE_IMAGES.noduleCoral,
+    summary:
+      'A solitary azooxanthellate stony coral discovered anchored directly to manganese-rich polymetallic nodules across the abyssal Pacific.',
+    anatomyAndEcology:
+      'Lacking photosynthetic algae, it suspension-feeds on sparse organic particulates drifting from kilometres above. Paired with GEOMAR’s Nov 2026 discovery of 245 meiofaunal animals inside a single nodule, it proves nodules are irreplaceable abyssal oases.',
+    citation: 'Ocean Census Taxonomic Network (2025/2026); GEOMAR Kiel CCZ Nodule Study (Nov 2026).'
+  },
+  {
+    id: 'acropora-cervicornis',
+    commonName: 'Staghorn & Reef-Building Corals',
+    scientificName: 'Acropora spp.',
+    category: 'Foundation Keystone',
+    badge: 'Ecosystem Architect',
+    depth: '1 – 30 m (Epipelagic)',
+    region: 'Tropical Indo-Pacific & Caribbean',
+    status: 'Critically Endangered (IUCN)',
+    image: MARINE_IMAGES.acroporaCoral,
+    summary:
+      'Fast-growing branching scleractinian corals that construct three-dimensional calcium carbonate reef frameworks protecting coastlines from 97% of wave energy.',
+    anatomyAndEcology:
+      'Lives in obligate symbiosis with Symbiodiniaceae microalgae (zooxanthellae) that supply up to 90% of the coral’s metabolic energy. Prolonged thermal anomalies (+1°C above seasonal maxima) trigger symbiont expulsion—mass coral bleaching.',
+    citation: 'GCRMN Status of Coral Reefs of the World (2026); NOAA Coral Reef Watch (June 2026).'
+  },
+  {
+    id: 'balaenoptera-musculus',
+    commonName: 'Antarctic & Pelagic Blue Whale',
+    scientificName: 'Balaenoptera musculus',
+    category: 'Megafauna & Carbon',
+    badge: 'Whale Pump Keystone',
+    depth: '0 – 500 m (Epipelagic–Mesopelagic)',
+    region: 'Global Oceans (Polar Feeding to Tropical Calving)',
+    status: 'Endangered (IUCN) — Slowly Recovering',
+    image: MARINE_IMAGES.blueWhale,
+    summary:
+      'The largest animal ever known to have lived on Earth, reaching up to 30 meters and 180 metric tons, acting as a mobile nutrient-recycling engine across ocean basins.',
+    anatomyAndEcology:
+      'Through the "Whale Pump," deep-feeding whales release iron- and nitrogen-rich fecal plumes at the sunlit surface, fertilizing phytoplankton blooms that draw down millions of tons of atmospheric CO₂ annually.',
+    citation: 'IUCN Red List of Threatened Species; High Seas Treaty Migratory Corridor Assessments (2026).'
+  },
+  {
+    id: 'macrocystis-pyrifera',
+    commonName: 'Giant Bladder Kelp',
+    scientificName: 'Macrocystis pyrifera',
+    category: 'Foundation Keystone',
+    badge: 'Blue Carbon Powerhouse',
+    depth: '2 – 45 m (Temperate Epipelagic)',
+    region: 'Eastern Pacific & Sub-Antarctic Coasts',
+    status: 'Regionally Declining (Heatwaves & Urchin Barrens)',
+    image: MARINE_IMAGES.giantKelp,
+    summary:
+      'Towering brown macroalgae capable of growing up to 60 cm in a single day, forming underwater cathedral canopies up to 45 meters tall.',
+    anatomyAndEcology:
+      'Gas-filled pneumatocysts buoy fronds toward sunlight. Buffers local coastal ocean acidification, dampens storm surge, and exports detached carbon detritus into deep-sea canyon sinks.',
+    citation: 'UNEP Kelp Forest Alliance & Blue Carbon Assessment Reports (2025–2026).'
+  }
+];
+
+const BLEACHING_HISTORY = [
+  {
+    event: '1st Global Event (1998)',
+    year: '1998',
+    percent: 21,
+    countries: '60+ countries/territories',
+    driver: 'Strong El Niño anomaly',
+    color: 'from-amber-400 to-amber-500'
+  },
+  {
+    event: '2nd Global Event (2010)',
+    year: '2010',
+    percent: 37,
+    countries: '65+ countries/territories',
+    driver: 'El Niño + rising baseline SST',
+    color: 'from-orange-400 to-orange-500'
+  },
+  {
+    event: '3rd Global Event (2014–2017)',
+    year: '2014–17',
+    percent: 68,
+    countries: '75+ countries/territories',
+    driver: '36-month multi-basin marine heatwave',
+    color: 'from-orange-500 to-red-500'
+  },
+  {
+    event: '4th Global Event (2023–2025)',
+    year: '2023–25',
+    percent: 84,
+    countries: '83+ countries/territories',
+    driver: 'Record ocean heat content; required NOAA Alert Level 5 scale',
+    color: 'from-red-500 to-rose-600'
+  }
+];
+
+const SCIENTIFIC_REFERENCES = [
+  {
+    id: 'ref-1',
+    code: '[1]',
+    institution: 'World Register of Marine Species (WoRMS) / VLIZ',
+    date: 'May 13, 2026',
+    title: 'Global Catalogue Surpasses 250,000 Accepted Marine Species & Top Ten Marine Species of the Year',
+    finding: 'Documented the 250,000+ accepted marine species milestone (250,265 verified taxa by May 2026) and spotlighted discoveries including Mobula yarae, Bathynomus vaderi, and Mobydickia poseidonii.',
+    category: 'Taxonomy & Biodiversity',
+    url: 'https://www.marinespecies.org'
+  },
+  {
+    id: 'ref-2',
+    code: '[2]',
+    institution: 'The Nippon Foundation–Nekton Ocean Census',
+    date: 'May 2026',
+    title: 'NOVA Biodiversity Network Report: 1,121 New Marine Species Uncovered in 12 Months',
+    finding: 'Accelerated cyber-taxonomy across 160+ partner institutions and 400+ taxonomists, describing deep-sea corals (Deltocyathus zoemetallicus) and CSIRO’s Coral Sea Chimaera ghost shark (802–838 m).',
+    category: 'Taxonomy & Biodiversity',
+    url: 'https://oceancensus.org'
+  },
+  {
+    id: 'ref-3',
+    code: '[3]',
+    institution: 'The Nippon Foundation–GEBCO Seabed 2030 Project',
+    date: 'April 2026',
+    title: 'GEBCO_2026 Global Bathymetric Grid Release',
+    finding: 'Confirmed 28.7% of the global ocean floor is now mapped to modern high-resolution standards, adding nearly 5 million km² of newly charted seabed over the preceding year.',
+    category: 'Bathymetry & Hydrography',
+    url: 'https://seabed2030.org'
+  },
+  {
+    id: 'ref-4',
+    code: '[4]',
+    institution: 'IUCN & UNEP-WCMC Protected Planet',
+    date: 'April 2026',
+    title: 'World Database on Protected Areas (WDPA) Marine Coverage Milestone Report',
+    finding: 'Verified that designated Marine Protected Areas reached 10.01% of global ocean area, bolstered by French Polynesia’s >4.5 million km² Tainui Atea MPA.',
+    category: 'Governance & MPAs',
+    url: 'https://www.protectedplanet.net'
+  },
+  {
+    id: 'ref-5',
+    code: '[5]',
+    institution: 'Marine Conservation Institute — MPAtlas & Blue Parks',
+    date: '2026',
+    title: 'MPAtlas Global Protection Quality Assessment & 2026 Blue Park Awards',
+    finding: 'Distinguished paper designations from active enforcement, assessing that only ~3.3% of global oceans currently reside in fully or highly protected MPAs against the 30% by 2030 Kunming-Montreal target.',
+    category: 'Governance & MPAs',
+    url: 'https://mpatlas.org'
+  },
+  {
+    id: 'ref-6',
+    code: '[6]',
+    institution: 'United Nations — BBNJ Agreement',
+    date: 'January 17, 2026',
+    title: 'Agreement under UNCLOS on the Conservation and Sustainable Use of Marine Biological Diversity of Areas Beyond National Jurisdiction (High Seas Treaty)',
+    finding: 'Entered into legal force on Jan 17, 2026 (120 days post-60th ratification), establishing the first binding mechanism to create High Seas MPAs across 65% of the global ocean.',
+    category: 'Governance & MPAs',
+    url: 'https://www.un.org/bbnj'
+  },
+  {
+    id: 'ref-7',
+    code: '[7]',
+    institution: 'NOAA Coral Reef Watch / NESDIS',
+    date: 'June 2, 2026',
+    title: 'Fourth Global Coral Bleaching Event Retrospective & Current Global Thermal Stress Assessment',
+    finding: 'Confirmed the Fourth Global Coral Bleaching Event (early 2023 – mid-2025) impacted a record 84% of the world’s coral reef area across 83+ nations, prompting Bleaching Alert Levels 3–5.',
+    category: 'Climate & Coral Reefs',
+    url: 'https://coralreefwatch.noaa.gov'
+  },
+  {
+    id: 'ref-8',
+    code: '[8]',
+    institution: 'Global Coral Reef Monitoring Network (GCRMN) & ICRI',
+    date: '2026',
+    title: 'Status of Coral Reefs of the World: 2025/2026 Global Synthesis',
+    finding: 'Synthesized multi-decade benthic transect data quantifying hard coral cover trajectories, thermal refugia resilience, and macroalgal phase shifts following the 2023–2025 heatwave.',
+    category: 'Climate & Coral Reefs',
+    url: 'https://gcrmn.net'
+  },
+  {
+    id: 'ref-9',
+    code: '[9]',
+    institution: 'GEOMAR Helmholtz Centre for Ocean Research Kiel',
+    date: 'November 2026',
+    title: 'Polymetallic Nodules Provide a Distinct Internal Micro-Habitat for Abyssal Meiofauna in the Clarion-Clipperton Zone',
+    finding: 'Revealed up to 245 animals (nematodes, copepods, distinct nodule-endemic taxa) inhabiting internal crevices of a single abyssal nodule, demonstrating irreversible habitat loss risks from deep-sea mining.',
+    category: 'Deep-Sea Ecology',
+    url: 'https://www.geomar.de'
+  }
+];
+
+// ============================================================================
+// MAIN APPLICATION COMPONENT
+// ============================================================================
+export default function App() {
+  // Navigation & Draft Inspector State
+  const [activeNav, setActiveNav] = useState('overview');
+  const [showDraftHelper, setShowDraftHelper] = useState(true);
+  const [activeMetricTooltip, setActiveMetricTooltip] = useState(null);
+
+  // Depth Explorer State
+  const [depthMeters, setDepthMeters] = useState(120);
+
+  // Species Compendium State
+  const [speciesFilter, setSpeciesFilter] = useState('All');
+  const [speciesSearch, setSpeciesSearch] = useState('');
+  const [selectedSpecies, setSelectedSpecies] = useState(null);
+
+  // References Filter State
+  const [refCategory, setRefCategory] = useState('All');
+
+  // Determine current ocean zone dynamically from depth slider (0 - 11000m)
+  const currentZone = useMemo(() => {
+    if (depthMeters <= 200) return DEPTH_ZONES[0];
+    if (depthMeters <= 1000) return DEPTH_ZONES[1];
+    if (depthMeters <= 4000) return DEPTH_ZONES[2];
+    if (depthMeters <= 6000) return DEPTH_ZONES[3];
+    return DEPTH_ZONES[4];
+  }, [depthMeters]);
+
+  // Dynamic physics calculations for depth readout
+  const livePhysics = useMemo(() => {
+    const pressureAtm = (1 + depthMeters / 10).toFixed(1);
+    let tempC = 24.0;
+    if (depthMeters <= 200) {
+      tempC = (26 - (depthMeters / 200) * 14).toFixed(1);
+    } else if (depthMeters <= 1000) {
+      tempC = (12 - ((depthMeters - 200) / 800) * 8).toFixed(1);
+    } else if (depthMeters <= 4000) {
+      tempC = (4 - ((depthMeters - 1000) / 3000) * 2).toFixed(1);
+    } else {
+      tempC = (1.8 + ((depthMeters - 4000) / 7000) * 0.6).toFixed(1);
+    }
+
+    let lightPct = '0.00%';
+    if (depthMeters === 0) lightPct = '100%';
+    else if (depthMeters <= 200) lightPct = `${Math.max(1, Math.round(100 * Math.exp(-depthMeters / 43)))}%`;
+    else if (depthMeters <= 1000) lightPct = '< 0.1% (Twilight)';
+    else lightPct = '0% (Aphotic)';
+
+    return { pressureAtm, tempC, lightPct };
+  }, [depthMeters]);
+
+  // Filtered Species
+  const filteredSpecies = useMemo(() => {
+    return SPECIES_COMPENDIUM.filter((sp) => {
+      const matchesCategory = speciesFilter === 'All' || sp.category === speciesFilter;
+      const q = speciesSearch.toLowerCase().trim();
+      const matchesSearch =
+        !q ||
+        sp.commonName.toLowerCase().includes(q) ||
+        sp.scientificName.toLowerCase().includes(q) ||
+        sp.summary.toLowerCase().includes(q) ||
+        sp.region.toLowerCase().includes(q);
+      return matchesCategory && matchesSearch;
+    });
+  }, [speciesFilter, speciesSearch]);
+
+  // Filtered Citations
+  const filteredReferences = useMemo(() => {
+    if (refCategory === 'All') return SCIENTIFIC_REFERENCES;
+    return SCIENTIFIC_REFERENCES.filter((r) => r.category === refCategory);
+  }, [refCategory]);
+
+  // Smooth scroll helper
+  const scrollToSection = (id) => {
+    setActiveNav(id);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  // Track active section on scroll
+  useEffect(() => {
+    const sections = ['overview', 'depth-explorer', 'discoveries', 'conservation', 'citations'];
+    const handleScroll = () => {
+      const scrollPos = window.scrollY + 240;
+      for (const id of sections) {
+        const el = document.getElementById(id);
+        if (el) {
+          const top = el.offsetTop;
+          const height = el.offsetHeight;
+          if (scrollPos >= top && scrollPos < top + height) {
+            setActiveNav(id);
+            break;
+          }
+        }
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-[#030914] text-slate-100 font-sans selection:bg-cyan-400/30 selection:text-cyan-200 overflow-x-hidden">
+      {/* Subtle Custom Keyframe Styles for Bioluminescent Particles & Light Rays */}
+      <style>{`
+        @keyframes floatSlow {
+          0%, 100% { transform: translateY(0px) translateX(0px); opacity: 0.35; }
+          50% { transform: translateY(-18px) translateX(8px); opacity: 0.8; }
+        }
+        @keyframes rayPulse {
+          0%, 100% { opacity: 0.14; transform: rotate(-12deg) scaleY(1); }
+          50% { opacity: 0.28; transform: rotate(-10deg) scaleY(1.06); }
+        }
+        .bio-particle {
+          animation: floatSlow 7s ease-in-out infinite;
+        }
+        .ocean-ray {
+          animation: rayPulse 10s ease-in-out infinite;
+        }
+      `}</style>
+
+      {/* =====================================================================
+          COLLABORATIVE DRAFT v1.0 REVIEW BANNER (SUBTLE & DISMISSIBLE)
+      ====================================================================== */}
+      {showDraftHelper && (
+        <div className="bg-gradient-to-r from-cyan-950/95 via-slate-900/95 to-teal-950/95 border-b border-cyan-400/25 px-4 py-2 text-xs text-cyan-100/90 relative z-50">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-400/20 text-cyan-300 font-semibold border border-cyan-400/30">
+                <Sparkles className="w-3 h-3" /> Draft v1.0 Interactive Edition
+              </span>
+              <span className="text-slate-300">
+                Verified 2025–2026 datasets loaded (WoRMS 250k+, GEBCO 28.7%, IUCN 10.01% MPA, UN BBNJ, NOAA 84% Bleaching, GEOMAR CCZ).
+              </span>
+            </div>
+            <button
+              onClick={() => setShowDraftHelper(false)}
+              className="text-slate-400 hover:text-white inline-flex items-center gap-1 transition-colors"
+              aria-label="Dismiss draft banner"
+            >
+              <span>Hide note</span>
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          STICKY GLASSMORPHISM NAVIGATION BAR
+      ====================================================================== */}
+      <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#030914]/80 border-b border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+          {/* Brand */}
+          <button
+            onClick={() => scrollToSection('overview')}
+            className="flex items-center gap-3 text-left group"
+          >
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400/20 to-teal-500/20 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_20px_rgba(34,211,238,0.2)] group-hover:border-cyan-300 transition-colors">
+              <Compass className="w-5 h-5 text-cyan-300" />
+            </div>
+            <div>
+              <span className="block text-base font-serif tracking-[0.2em] font-bold text-white">
+                PELAGIA
+              </span>
+              <span className="block text-[10px] uppercase tracking-[0.18em] text-cyan-300/80">
+                The Living Ocean Archive
+              </span>
+            </div>
+          </button>
+
+          {/* Navigation Links */}
+          <nav className="hidden md:flex items-center gap-1">
+            {[
+              { id: 'overview', label: 'Overview' },
+              { id: 'depth-explorer', label: 'Depth Descent' },
+              { id: 'discoveries', label: '2026 Discoveries' },
+              { id: 'conservation', label: 'State of the Ocean' },
+              { id: 'citations', label: 'Citations (9)' }
+            ].map((item) => {
+              const isActive = activeNav === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => scrollToSection(item.id)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all ${
+                    isActive
+                      ? 'bg-cyan-400/15 text-cyan-300 border border-cyan-400/35 shadow-[0_0_15px_rgba(34,211,238,0.15)]'
+                      : 'text-slate-300 hover:text-white hover:bg-white/5 border border-transparent'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right Quick Action */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => scrollToSection('citations')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-cyan-200 transition-colors"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="hidden sm:inline">2026 Sources</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Horizontal Pill Navigation */}
+        <div className="md:hidden flex items-center gap-1.5 overflow-x-auto px-4 py-2 border-t border-white/5 no-scrollbar">
+          {[
+            { id: 'overview', label: 'Overview' },
+            { id: 'depth-explorer', label: 'Depth Descent' },
+            { id: 'discoveries', label: '2026 Species' },
+            { id: 'conservation', label: 'Data Hub' },
+            { id: 'citations', label: 'Citations' }
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => scrollToSection(item.id)}
+              className={`whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium ${
+                activeNav === item.id
+                  ? 'bg-cyan-400/20 text-cyan-300 border border-cyan-400/40'
+                  : 'text-slate-400 bg-white/5'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {/* =====================================================================
+          SECTION 1: IMMERSIVE HERO & 2026 LIVE OCEAN VITAL SIGNS TICKER
+      ====================================================================== */}
+      <section id="overview" className="relative min-h-[88vh] flex flex-col justify-between overflow-hidden">
+        {/* Full-Bleed HD Underwater Hero Photography */}
+        <div className="absolute inset-0 z-0">
+          <MarineImage
+            src={MARINE_IMAGES.heroReef}
+            alt="Sunbeams piercing a vibrant coral reef ecosystem"
+            className="w-full h-full"
+            overlayGradient="bg-gradient-to-b from-[#030914]/65 via-[#030914]/55 to-[#030914]"
+          />
+          {/* Ambient Underwater Sunbeams & Bioluminescent Particles */}
+          <div className="ocean-ray absolute -top-32 left-1/4 w-72 h-[650px] bg-gradient-to-b from-cyan-300/20 via-teal-300/5 to-transparent blur-3xl pointer-events-none" />
+          <div
+            className="ocean-ray absolute -top-24 right-1/4 w-96 h-[700px] bg-gradient-to-b from-sky-300/15 via-cyan-400/5 to-transparent blur-3xl pointer-events-none"
+            style={{ animationDelay: '3s' }}
+          />
+          {/* Floating Marine Snow / Bioluminescent Motes */}
+          <div className="bio-particle absolute top-1/3 left-[15%] w-1.5 h-1.5 rounded-full bg-cyan-300 shadow-[0_0_10px_#22d3ee]" />
+          <div
+            className="bio-particle absolute top-1/2 left-[78%] w-2 h-2 rounded-full bg-teal-300 shadow-[0_0_12px_#2dd4bf]"
+            style={{ animationDelay: '2s' }}
+          />
+          <div
+            className="bio-particle absolute top-2/3 left-[42%] w-1.5 h-1.5 rounded-full bg-sky-300 shadow-[0_0_8px_#38bdf8]"
+            style={{ animationDelay: '4s' }}
+          />
+        </div>
+
+        {/* Hero Editorial Narrative */}
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 lg:pt-24">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-950/70 backdrop-blur-md border border-cyan-400/30 text-cyan-300 text-xs uppercase tracking-[0.2em] mb-6">
+              <Globe className="w-3.5 h-3.5" />
+              <span>Interactive Digital Documentary • 2026 Edition</span>
+            </div>
+
+            <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.08] mb-6">
+              71% of Earth is Ocean.{' '}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-teal-200 to-sky-400">
+                We Are Only Now Meeting Its Inhabitants.
+              </span>
+            </h1>
+
+            <p className="text-base sm:text-lg lg:text-xl text-slate-200/90 leading-relaxed mb-8 max-w-2xl">
+              Covering 361 million square kilometres and holding 97% of Earth’s water, the global
+              ocean regulates our climate, produces half the oxygen we breathe, and shelters over{' '}
+              <strong className="text-cyan-300 font-semibold">250,000 formally described species</strong>—with
+              more than a million deeper mysteries awaiting discovery.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <button
+                onClick={() => scrollToSection('depth-explorer')}
+                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-400 hover:to-teal-400 text-slate-950 font-semibold text-sm shadow-[0_0_30px_rgba(34,211,238,0.35)] transition-all"
+              >
+                <span>Begin 11,000m Descent</span>
+                <ArrowDown className="w-4 h-4" />
+              </button>
+
+              <button
+                onClick={() => scrollToSection('discoveries')}
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-slate-900/75 hover:bg-slate-800/90 backdrop-blur-md border border-white/15 text-white font-medium text-sm transition-all"
+              >
+                <Sparkles className="w-4 h-4 text-cyan-300" />
+                <span>Explore 2025–2026 New Species</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Live Global Ocean Vital Signs Ticker (2026 Verified Data) */}
+        <div className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-10">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] text-cyan-300/90 font-semibold">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Global Ocean Vital Signs • 2026 Verified Benchmarks</span>
+            </div>
+            <span className="text-[11px] text-slate-400 hidden sm:inline">
+              Click or hover any metric for primary institutional source
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {VITAL_SIGNS.map((item) => {
+              const isExpanded = activeMetricTooltip === item.id;
+              return (
+                <div
+                  key={item.id}
+                  onClick={() => setActiveMetricTooltip(isExpanded ? null : item.id)}
+                  onMouseEnter={() => setActiveMetricTooltip(item.id)}
+                  onMouseLeave={() => setActiveMetricTooltip(null)}
+                  className={`cursor-pointer group relative rounded-2xl bg-[#07162c]/85 backdrop-blur-xl border ${item.border} hover:border-cyan-300/60 p-5 transition-all duration-300 shadow-lg`}
+                >
+                  <div className="flex items-start justify-between gap-2 mb-1.5">
+                    <span className={`font-serif text-3xl sm:text-4xl font-bold ${item.accent}`}>
+                      {item.value}
+                    </span>
+                    <span className="p-1.5 rounded-lg bg-white/5 text-slate-400 group-hover:text-cyan-300 transition-colors">
+                      <Info className="w-4 h-4" />
+                    </span>
+                  </div>
+
+                  <div className="text-sm font-semibold text-white mb-1">{item.label}</div>
+                  <div className="text-[11px] text-slate-400 flex items-center justify-between">
+                    <span>{item.date}</span>
+                  </div>
+
+                  {/* Verified Source & Context Drawer */}
+                  <div
+                    className={`overflow-hidden transition-all duration-300 ${
+                      isExpanded ? 'max-h-44 opacity-100 mt-3 pt-3 border-t border-white/10' : 'max-h-0 opacity-0'
+                    }`}
+                  >
+                    <p className="text-xs text-slate-300 leading-relaxed mb-1.5">{item.detail}</p>
+                    <p className="text-[11px] text-cyan-300 font-medium">Source: {item.source}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SECTION 2: INTERACTIVE DEPTH-ZONE DESCENT EXPLORER (0m to 11,000m)
+      ====================================================================== */}
+      <section
+        id="depth-explorer"
+        className={`relative py-20 lg:py-28 border-t border-white/10 bg-gradient-to-b ${currentZone.bgGradient} transition-colors duration-700`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Section Header */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-cyan-300 font-semibold mb-3">
+                <Layers className="w-4 h-4" />
+                <span>Vertical Bathymetric Column • 0m to 11,000m</span>
+              </div>
+              <h2 className="font-serif text-3xl sm:text-5xl font-bold text-white">
+                Interactive Depth-Zone Descent
+              </h2>
+            </div>
+            <p className="text-slate-300 max-w-xl text-sm sm:text-base">
+              Drag the bathysphere depth slider or select any pelagic stratum to observe how solar
+              photons vanish, hydrostatic pressure multiplies past 1,000 atmospheres, and life
+              reinvents its biochemistry.
+            </p>
+          </div>
+
+          {/* Zone Quick-Selector Pills */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-8">
+            {DEPTH_ZONES.map((z) => {
+              const selected = currentZone.id === z.id;
+              return (
+                <button
+                  key={z.id}
+                  onClick={() =>
+                    setDepthMeters(
+                      z.id === 'epipelagic'
+                        ? 80
+                        : z.id === 'mesopelagic'
+                        ? 550
+                        : z.id === 'bathypelagic'
+                        ? 2400
+                        : z.id === 'abyssopelagic'
+                        ? 4800
+                        : 8300
+                    )
+                  }
+                  className={`p-3.5 rounded-xl text-left border transition-all ${
+                    selected
+                      ? 'bg-cyan-400/15 border-cyan-400 text-white shadow-[0_0_25px_rgba(34,211,238,0.18)]'
+                      : 'bg-[#07162c]/60 border-white/10 text-slate-400 hover:text-white hover:border-white/25'
+                  }`}
+                >
+                  <div className="text-[11px] uppercase tracking-wider text-cyan-300 font-semibold">
+                    {z.range}
+                  </div>
+                  <div className="text-sm font-bold text-white mt-0.5">{z.subtitle}</div>
+                  <div className="text-[11px] text-slate-400">{z.name}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Interactive Depth Slider Console + Dynamic Documentary Card */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            {/* Left Column: Bathymetric Slider & Live Telemetry */}
+            <div className="lg:col-span-4 rounded-3xl bg-[#061224]/90 backdrop-blur-xl border border-white/10 p-6 flex flex-col justify-between shadow-2xl">
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-xs uppercase tracking-[0.18em] text-slate-400 font-semibold">
+                    Submersible Telemetry
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs bg-cyan-400/15 text-cyan-300 border border-cyan-400/30 font-mono">
+                    LIVE SIM
+                  </span>
+                </div>
+
+                {/* Big Depth Readout */}
+                <div className="p-5 rounded-2xl bg-[#030914] border border-cyan-500/25 mb-6">
+                  <div className="text-xs text-slate-400 uppercase tracking-wider mb-1">
+                    Current Depth Below Surface
+                  </div>
+                  <div className="font-mono text-4xl sm:text-5xl font-bold text-cyan-300">
+                    {depthMeters.toLocaleString()} <span className="text-xl text-slate-400">m</span>
+                  </div>
+                  <div className="text-xs text-teal-300 mt-1.5 font-medium">
+                    {currentZone.name} — {currentZone.subtitle}
+                  </div>
+                </div>
+
+                {/* Depth Range Slider */}
+                <div className="mb-6">
+                  <div className="flex justify-between text-xs text-slate-400 font-mono mb-2">
+                    <span>0m (Surface)</span>
+                    <span>5,500m</span>
+                    <span>11,000m (Hadal)</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0"
+                    max="11000"
+                    step="20"
+                    value={depthMeters}
+                    onChange={(e) => setDepthMeters(Number(e.target.value))}
+                    aria-label="Ocean depth slider in meters"
+                    className="w-full h-2.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400"
+                  />
+                  <div className="flex justify-between text-[11px] text-slate-400 mt-2">
+                    <span>Slide to descend</span>
+                    <button
+                      onClick={() => setDepthMeters(10935)}
+                      className="text-cyan-300 hover:underline"
+                    >
+                      Jump to Challenger Deep (10,935m) →
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* 3 Live Environmental Sensors */}
+              <div className="grid grid-cols-1 gap-3">
+                <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/10">
+                  <div className="flex items-center gap-2.5">
+                    <Gauge className="w-4 h-4 text-cyan-400" />
+                    <span className="text-xs text-slate-300">Hydrostatic Pressure</span>
+                  </div>
+                  <span className="font-mono text-sm font-bold text-white">
+                    {livePhysics.pressureAtm} atm
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/10">
+                  <div className="flex items-center gap-2.5">
+                    <Thermometer className="w-4 h-4 text-teal-400" />
+                    <span className="text-xs text-slate-300">Ambient Temperature</span>
+                  </div>
+                  <span className="font-mono text-sm font-bold text-white">
+                    ~{livePhysics.tempC} °C
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between p-3.5 rounded-xl bg-white/5 border border-white/10">
+                  <div className="flex items-center gap-2.5">
+                    <Sun className="w-4 h-4 text-amber-300" />
+                    <span className="text-xs text-slate-300">Solar Penetration</span>
+                  </div>
+                  <span className="font-mono text-sm font-bold text-white">
+                    {livePhysics.lightPct}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Active Zone HD Visual & Scientific Dossier */}
+            <div className="lg:col-span-8 rounded-3xl bg-[#07162c]/85 backdrop-blur-xl border border-white/10 overflow-hidden shadow-2xl flex flex-col">
+              {/* HD Zone Banner Photo */}
+              <div className="relative h-64 sm:h-80">
+                <MarineImage
+                  src={currentZone.image}
+                  alt={currentZone.name}
+                  className="w-full h-full"
+                  overlayGradient="bg-gradient-to-t from-[#07162c] via-[#07162c]/30 to-transparent"
+                />
+                <div className="absolute top-4 left-4 flex flex-wrap gap-2">
+                  <span className="px-3 py-1 rounded-full text-xs font-semibold bg-slate-950/80 backdrop-blur-md text-cyan-300 border border-cyan-400/30">
+                    Depth Stratum: {currentZone.range}
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-xs font-medium bg-slate-950/80 backdrop-blur-md text-slate-200 border border-white/15">
+                    {currentZone.pressure}
+                  </span>
+                </div>
+                <div className="absolute bottom-4 left-6 right-6 flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h3 className="font-serif text-2xl sm:text-4xl font-bold text-white">
+                      {currentZone.name}{' '}
+                      <span className="text-cyan-300 font-normal text-xl sm:text-2xl">
+                        ({currentZone.subtitle})
+                      </span>
+                    </h3>
+                  </div>
+                  <span className="text-[11px] text-slate-300/80 italic">
+                    {currentZone.imageCaption}
+                  </span>
+                </div>
+              </div>
+
+              {/* Zone Biology & Empirical Facts */}
+              <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between gap-6">
+                <div>
+                  <p className="text-slate-200 text-base leading-relaxed mb-6">
+                    {currentZone.summary}
+                  </p>
+
+                  <h4 className="text-xs uppercase tracking-[0.18em] text-cyan-300 font-semibold mb-3">
+                    Empirical Research Highlights
+                  </h4>
+                  <ul className="space-y-2.5 mb-6">
+                    {currentZone.keyFacts.map((fact, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5 text-sm text-slate-300">
+                        <CheckCircle2 className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
+                        <span>{fact}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <span className="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">
+                      Representative Organisms
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {currentZone.signatureLife.map((sp) => (
+                        <span
+                          key={sp}
+                          className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-xs text-cyan-100"
+                        >
+                          {sp}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-slate-400 sm:text-right">
+                    <span className="text-cyan-300 font-medium">Primary Reference:</span>
+                    <br />
+                    {currentZone.citation}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SECTION 3: 2025-2026 FRONTIER DISCOVERIES & SPECIES COMPENDIUM
+      ====================================================================== */}
+      <section id="discoveries" className="py-20 lg:py-28 border-t border-white/10 bg-[#040d1d]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Header */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-teal-300 font-semibold mb-3">
+                <Sparkles className="w-4 h-4" />
+                <span>WoRMS 250,000+ & Ocean Census 2025–2026 Compendium</span>
+              </div>
+              <h2 className="font-serif text-3xl sm:text-5xl font-bold text-white">
+                Frontier Discoveries & Keystone Life
+              </h2>
+            </div>
+            <p className="text-slate-300 max-w-xl text-sm sm:text-base">
+              Between mid-2025 and mid-2026 alone, the Ocean Census network uncovered{' '}
+              <strong className="text-cyan-300">1,121 new marine species</strong> while WoRMS crossed
+              the historic 250,000-species threshold. Select any card to inspect its full taxonomic dossier.
+            </p>
+          </div>
+
+          {/* Filter Pills & Search Bar */}
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-10">
+            <div className="flex flex-wrap items-center gap-2">
+              {['All', '2025–2026 Discovery', 'Abyssal Endemic', 'Foundation Keystone', 'Megafauna & Carbon'].map(
+                (cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setSpeciesFilter(cat)}
+                    className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${
+                      speciesFilter === cat
+                        ? 'bg-cyan-400 text-slate-950 font-semibold shadow-[0_0_20px_rgba(34,211,238,0.3)]'
+                        : 'bg-[#07162c] text-slate-300 border border-white/10 hover:border-cyan-400/40'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                )
+              )}
+            </div>
+
+            <div className="relative w-full md:w-72">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={speciesSearch}
+                onChange={(e) => setSpeciesSearch(e.target.value)}
+                placeholder="Search species, genus, region..."
+                className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#07162c] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+          </div>
+
+          {/* HD Species Photo Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {filteredSpecies.map((sp) => (
+              <article
+                key={sp.id}
+                onClick={() => setSelectedSpecies(sp)}
+                className="group cursor-pointer rounded-2xl bg-[#07162c]/90 border border-white/10 hover:border-cyan-400/60 overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 shadow-xl"
+              >
+                <div>
+                  {/* HD Photograph */}
+                  <div className="relative h-52 overflow-hidden">
+                    <MarineImage
+                      src={sp.image}
+                      alt={sp.commonName}
+                      className="w-full h-full group-hover:scale-105 transition-transform duration-700"
+                      overlayGradient="bg-gradient-to-t from-[#07162c] via-transparent to-slate-950/30"
+                    />
+                    <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-950/80 backdrop-blur-md text-cyan-300 border border-cyan-400/30">
+                      {sp.badge}
+                    </span>
+                  </div>
+
+                  {/* Card Content */}
+                  <div className="p-5">
+                    <div className="text-[11px] text-teal-300 font-mono mb-1">{sp.depth}</div>
+                    <h3 className="font-serif text-xl font-bold text-white group-hover:text-cyan-300 transition-colors">
+                      {sp.commonName}
+                    </h3>
+                    <div className="text-xs italic text-slate-400 mb-3">{sp.scientificName}</div>
+                    <p className="text-xs text-slate-300 leading-relaxed line-clamp-3">
+                      {sp.summary}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="px-5 pb-4 pt-2 border-t border-white/5 flex items-center justify-between text-xs text-cyan-300 font-medium">
+                  <span>Open Scientific Dossier</span>
+                  <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {filteredSpecies.length === 0 && (
+            <div className="text-center py-12 rounded-2xl bg-[#07162c]/50 border border-white/10">
+              <p className="text-slate-300 text-sm mb-2">No marine taxa matched your filter.</p>
+              <button
+                onClick={() => {
+                  setSpeciesFilter('All');
+                  setSpeciesSearch('');
+                }}
+                className="text-xs text-cyan-300 underline"
+              >
+                Reset species filters
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SPECIES DOCUMENTARY DOSSIER MODAL
+      ====================================================================== */}
+      {selectedSpecies && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setSelectedSpecies(null)}
+        >
+          <div
+            className="relative w-full max-w-3xl rounded-3xl bg-[#07162c] border border-cyan-400/30 overflow-hidden shadow-2xl my-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setSelectedSpecies(null)}
+              className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-slate-950/80 hover:bg-slate-900 text-white border border-white/20 flex items-center justify-center transition-colors"
+              aria-label="Close dossier modal"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="relative h-64 sm:h-80">
+              <MarineImage
+                src={selectedSpecies.image}
+                alt={selectedSpecies.commonName}
+                className="w-full h-full"
+                overlayGradient="bg-gradient-to-t from-[#07162c] via-[#07162c]/30 to-transparent"
+              />
+              <div className="absolute bottom-4 left-6 right-6">
+                <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-cyan-400/20 text-cyan-300 border border-cyan-400/40 mb-2">
+                  {selectedSpecies.category} • {selectedSpecies.badge}
+                </span>
+                <h3 className="font-serif text-3xl sm:text-4xl font-bold text-white">
+                  {selectedSpecies.commonName}
+                </h3>
+                <p className="text-sm italic text-cyan-200/80">{selectedSpecies.scientificName}</p>
+              </div>
+            </div>
+
+            <div className="p-6 sm:p-8 space-y-6">
+              {/* Metadata Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="p-3.5 rounded-xl bg-slate-950/70 border border-white/10">
+                  <div className="text-[11px] uppercase tracking-wider text-slate-400">
+                    Bathymetric Range
+                  </div>
+                  <div className="text-xs font-semibold text-cyan-300 mt-0.5">
+                    {selectedSpecies.depth}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-950/70 border border-white/10">
+                  <div className="text-[11px] uppercase tracking-wider text-slate-400">
+                    Biogeographic Region
+                  </div>
+                  <div className="text-xs font-semibold text-white mt-0.5">
+                    {selectedSpecies.region}
+                  </div>
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-950/70 border border-white/10">
+                  <div className="text-[11px] uppercase tracking-wider text-slate-400">
+                    Conservation / Taxon Status
+                  </div>
+                  <div className="text-xs font-semibold text-amber-300 mt-0.5">
+                    {selectedSpecies.status}
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="text-xs uppercase tracking-[0.18em] text-cyan-300 font-semibold mb-2">
+                  Discovery & Overview
+                </h4>
+                <p className="text-sm text-slate-200 leading-relaxed">{selectedSpecies.summary}</p>
+              </div>
+
+              <div>
+                <h4 className="text-xs uppercase tracking-[0.18em] text-teal-300 font-semibold mb-2">
+                  Morphology, Ecology & Human Relevance
+                </h4>
+                <p className="text-sm text-slate-300 leading-relaxed">
+                  {selectedSpecies.anatomyAndEcology}
+                </p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-cyan-950/30 border border-cyan-400/20 flex items-start gap-3">
+                <BookOpen className="w-4 h-4 text-cyan-300 shrink-0 mt-0.5" />
+                <div className="text-xs text-slate-300">
+                  <span className="font-semibold text-cyan-300">Verified Citation: </span>
+                  {selectedSpecies.citation}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          SECTION 4: STATE OF THE OCEAN & CONSERVATION DATA HUB (2026)
+      ====================================================================== */}
+      <section id="conservation" className="py-20 lg:py-28 border-t border-white/10 bg-[#030914]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Header */}
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-14">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-amber-300 font-semibold mb-3">
+                <Activity className="w-4 h-4" />
+                <span>Empirical Diagnostics • Climate & Protection Gap</span>
+              </div>
+              <h2 className="font-serif text-3xl sm:text-5xl font-bold text-white">
+                State of the Ocean Data Hub
+              </h2>
+            </div>
+            <p className="text-slate-300 max-w-xl text-sm sm:text-base">
+              Two defining realities shape marine science in 2026: unprecedented thermal stress on
+              coral ecosystems alongside historic international treaties to safeguard the High Seas.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* PANEL A: FOURTH GLOBAL CORAL BLEACHING EVENT (NOAA JUNE 2026) */}
+            <div className="rounded-3xl bg-[#07162c]/90 border border-white/10 p-6 sm:p-8 flex flex-col justify-between shadow-2xl">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    NOAA Coral Reef Watch (June 2026 Report)
+                  </span>
+                  <span className="text-xs font-mono text-slate-400">1998 – 2026</span>
+                </div>
+
+                <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white mb-3">
+                  84% of Global Reef Area Impacted in 4th Bleaching Event
+                </h3>
+
+                <p className="text-sm text-slate-300 leading-relaxed mb-6">
+                  In June 2026, NOAA confirmed that the Fourth Global Coral Bleaching Event (early
+                  2023 – mid-2025) exposed a record <strong className="text-rose-300">84% of Earth’s coral reef area</strong>{' '}
+                  across 83+ countries and territories to bleaching-level heat stress—forcing NOAA to
+                  introduce Bleaching Alert Levels 3, 4, and 5.
+                </p>
+
+                {/* Comparative Horizontal Bar Chart of All 4 Global Bleaching Events */}
+                <div className="space-y-4 mb-6">
+                  {BLEACHING_HISTORY.map((item) => (
+                    <div key={item.event} className="p-3.5 rounded-2xl bg-slate-950/70 border border-white/5">
+                      <div className="flex items-center justify-between text-xs mb-1.5">
+                        <span className="font-semibold text-white">{item.event}</span>
+                        <span className="font-mono font-bold text-sm text-amber-300">
+                          {item.percent}% Reef Area
+                        </span>
+                      </div>
+                      <div className="w-full h-3 rounded-full bg-slate-800 overflow-hidden mb-1.5">
+                        <div
+                          className={`h-full rounded-full bg-gradient-to-r ${item.color}`}
+                          style={{ width: `${item.percent}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[11px] text-slate-400">
+                        <span>{item.countries}</span>
+                        <span>{item.driver}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-teal-950/30 border border-teal-400/25 text-xs text-slate-200 leading-relaxed">
+                <strong className="text-teal-300">Resilience & Refugia Frontier:</strong> GCRMN (2026)
+                notes that upwelling-cooled reefs, deep mesophotic reefs (30–150 m), and heat-adapted{' '}
+                <em>Durusdinium</em> symbiont partnerships show measurable recovery capacity when
+                local water pollution and overfishing of herbivorous parrotfish are eliminated.
+              </div>
+            </div>
+
+            {/* PANEL B: 30x30 PROGRESS, THE PROTECTION GAP & HIGH SEAS TREATY */}
+            <div className="rounded-3xl bg-[#07162c]/90 border border-white/10 p-6 sm:p-8 flex flex-col justify-between shadow-2xl">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    IUCN Protected Planet & MPAtlas (2026)
+                  </span>
+                  <span className="text-xs font-mono text-slate-400">Target: 30% by 2030</span>
+                </div>
+
+                <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white mb-3">
+                  30×30 Progress & The Effective Protection Gap
+                </h3>
+
+                <p className="text-sm text-slate-300 leading-relaxed mb-6">
+                  In April 2026, global Marine Protected Areas crossed double digits for the first
+                  time (<strong className="text-emerald-300">10.01%</strong>), led by French
+                  Polynesia’s &gt;4.5M km² <em>Tainui Atea</em> MPA. However, independent scientific
+                  audits by MPAtlas reveal a critical gap between designated boundaries and active
+                  protection from industrial extraction.
+                </p>
+
+                {/* Visual Multi-Tier 30x30 Gauge */}
+                <div className="p-5 rounded-2xl bg-slate-950/80 border border-white/10 mb-6 space-y-5">
+                  <div>
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="text-emerald-300 font-semibold">
+                        Fully / Highly Protected MPAs (MPAtlas Verified)
+                      </span>
+                      <span className="font-mono font-bold text-emerald-300">~3.3%</span>
+                    </div>
+                    <div className="w-full h-3.5 rounded-full bg-slate-800 overflow-hidden">
+                      <div className="h-full bg-emerald-400 rounded-full" style={{ width: '11%' }} />
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Strict no-take or high-protection zones banning industrial bottom trawling & mining.
+                    </p>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="text-cyan-300 font-semibold">
+                        Total Designated Global MPAs (IUCN April 2026)
+                      </span>
+                      <span className="font-mono font-bold text-cyan-300">10.01%</span>
+                    </div>
+                    <div className="w-full h-3.5 rounded-full bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full"
+                        style={{ width: '33.3%' }}
+                      />
+                    </div>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      One-third of the way to the 30% spatial target; includes multi-use marine parks.
+                    </p>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="text-slate-200 font-semibold">
+                        Kunming-Montreal Global Biodiversity Target (2030)
+                      </span>
+                      <span className="font-mono font-bold text-sky-300">30.0%</span>
+                    </div>
+                    <div className="w-full h-3.5 rounded-full bg-slate-800 overflow-hidden border border-sky-400/30">
+                      <div
+                        className="h-full bg-gradient-to-r from-sky-500/40 to-cyan-400/50 rounded-full"
+                        style={{ width: '100%' }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* High Seas Treaty & Deep Sea Mining Callouts */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                  <div className="p-4 rounded-2xl bg-sky-950/30 border border-sky-400/25">
+                    <div className="flex items-center gap-2 text-xs font-bold text-sky-300 mb-1">
+                      <Globe className="w-4 h-4" />
+                      <span>High Seas Treaty (Jan 17, 2026)</span>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      BBNJ entered into force in Jan 2026, unlocking legal protection for the 65% of
+                      ocean beyond national EEZs—essential to reaching 30×30.
+                    </p>
+                  </div>
+
+                  <div className="p-4 rounded-2xl bg-amber-950/25 border border-amber-400/25">
+                    <div className="flex items-center gap-2 text-xs font-bold text-amber-300 mb-1">
+                      <Award className="w-4 h-4" />
+                      <span>2026 Blue Park Standards</span>
+                    </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      Science-based Blue Park Awards verify science-backed management plans,
+                      patrolling, and ecological connectivity across global sanctuaries.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-cyan-950/30 border border-cyan-400/25 text-xs text-slate-200 leading-relaxed">
+                <strong className="text-cyan-300">Abyssal Mining Precautionary Alert:</strong>{' '}
+                Following GEOMAR’s Nov 2026 finding of 245 animals inside a single CCZ nodule, over 30
+                nations call for a precautionary pause or moratorium on commercial deep-sea seabed mining.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          SECTION 5: VERIFIED SCIENTIFIC REFERENCES & CITATIONS LIBRARY
+      ====================================================================== */}
+      <section id="citations" className="py-20 lg:py-24 border-t border-white/10 bg-[#040b18]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+            <div>
+              <div className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-cyan-300 font-semibold mb-3">
+                <FileText className="w-4 h-4" />
+                <span>Primary Literature & Institutional Repositories</span>
+              </div>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-white">
+                Verified Scientific References (2025–2026)
+              </h2>
+            </div>
+
+            {/* Category Filter for References */}
+            <div className="flex flex-wrap gap-2">
+              {[
+                'All',
+                'Taxonomy & Biodiversity',
+                'Bathymetry & Hydrography',
+                'Governance & MPAs',
+                'Climate & Coral Reefs',
+                'Deep-Sea Ecology'
+              ].map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setRefCategory(cat)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                    refCategory === cat
+                      ? 'bg-cyan-400/20 text-cyan-300 border border-cyan-400/40'
+                      : 'bg-white/5 text-slate-400 hover:text-white border border-white/10'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {filteredReferences.map((ref) => (
+              <div
+                key={ref.id}
+                className="rounded-2xl bg-[#07162c]/75 border border-white/10 hover:border-cyan-400/35 p-5 flex flex-col justify-between transition-all"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="font-mono text-xs font-bold text-cyan-300 px-2 py-0.5 rounded bg-cyan-400/10 border border-cyan-400/20">
+                      {ref.code} • {ref.date}
+                    </span>
+                    <span className="text-[11px] text-slate-400">{ref.category}</span>
+                  </div>
+
+                  <div className="text-xs font-semibold text-teal-300 mb-1">{ref.institution}</div>
+                  <h3 className="text-sm font-bold text-white mb-2 leading-snug">{ref.title}</h3>
+                  <p className="text-xs text-slate-300 leading-relaxed mb-4">{ref.finding}</p>
+                </div>
+
+                <a
+                  href={ref.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs text-cyan-300 hover:text-cyan-200 font-medium pt-3 border-t border-white/5"
+                >
+                  <span>Official Repository ({ref.url.replace('https://', '')})</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          DOCUMENTARY FOOTER & ITERATIVE COLLABORATION ROADMAP
+      ====================================================================== */}
+      <footer className="border-t border-white/10 bg-[#02060e] py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div>
+            <div className="flex items-center gap-2.5 mb-2">
+              <Compass className="w-5 h-5 text-cyan-400" />
+              <span className="font-serif font-bold tracking-[0.2em] text-white">PELAGIA</span>
+              <span className="text-xs text-slate-500">• Draft v1.0 Foundation</span>
+            </div>
+            <p className="text-xs text-slate-400 max-w-xl leading-relaxed">
+              Compiled using verified 2025–2026 datasets from WoRMS, The Nippon Foundation–Nekton
+              Ocean Census, GEBCO Seabed 2030, IUCN Protected Planet, MPAtlas, NOAA Coral Reef
+              Watch, GCRMN, UN BBNJ Secretariat, and GEOMAR Kiel.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              onClick={() => scrollToSection('overview')}
+              className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-200 transition-colors"
+            >
+              Return to Surface (0m) ↑
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
